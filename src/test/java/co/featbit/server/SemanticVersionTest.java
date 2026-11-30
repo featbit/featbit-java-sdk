@@ -112,6 +112,32 @@ class SemanticVersionTest {
     }
 
     @Test
+    void malformedJsonListsDoNotMatchOrInterruptEvaluation() {
+        for (String value : new String[]{"\uFEFF[\"4\"]", "[\"\\uZZZZ\"]", "[\"4\",\"\\uZZZZ\"]"}) {
+            assertNull(SemanticVersion.parseList(value));
+            for (String op : Arrays.copyOf(OPS, 2)) {
+                for (String version : new String[]{"4", "5"}) {
+                    for (boolean segment : new boolean[]{false, true}) {
+                        assertEvaluation(version, Collections.singletonList(condition(op, value)), segment, false);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void validJsonWhitespaceAndUnicodeEscapesRemainSupported() {
+        for (String value : new String[]{" \t\r\n[\"4\"] \t\r\n", "[\"\\u0034\"]"}) {
+            assertEquals(1, SemanticVersion.parseList(value).size());
+            for (boolean segment : new boolean[]{false, true}) {
+                assertEvaluation("4", Collections.singletonList(condition(OPS[0], value)), segment, true);
+                assertEvaluation("4", Collections.singletonList(condition(OPS[1], value)), segment, false);
+                assertEvaluation("5", Collections.singletonList(condition(OPS[1], value)), segment, true);
+            }
+        }
+    }
+
+    @Test
     void invalidVersionsNeverMatch() {
         for (String invalid : new String[]{null, "", "invalid", "01.2.3", "１.2.3"}) {
             for (int i = 0; i < OPS.length; i++) {

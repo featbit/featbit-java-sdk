@@ -70,6 +70,8 @@ final class SemanticVersion implements Comparable<SemanticVersion> {
 
     static List<SemanticVersion> parseList(String value) {
         if (value == null) return null;
+        // Gson skips a leading BOM even in strict mode; the Evaluation Server rejects it.
+        if (value.startsWith("\uFEFF")) return null;
         // Gson's ordinary deserialization accepts nonstandard JSON and coerces numbers to strings.
         // Read strictly so malformed lists have the same behavior as the Evaluation Server.
         try (JsonReader reader = new JsonReader(new StringReader(value))) {
@@ -85,7 +87,7 @@ final class SemanticVersion implements Comparable<SemanticVersion> {
             }
             reader.endArray();
             return reader.peek() == JsonToken.END_DOCUMENT && !versions.isEmpty() ? versions : null;
-        } catch (IOException | IllegalStateException e) {
+        } catch (IOException | IllegalStateException | NumberFormatException e) {
             return null;
         }
     }
