@@ -129,20 +129,20 @@ class SemanticVersionTest {
 
     private static void assertEvaluation(String version, List<DataModel.Condition> conditions, boolean throughSegment, boolean expected) {
         if (throughSegment) {
-            assertEvaluation(version, conditions, "User is in segment", "", expected);
-            assertEvaluation(version, conditions, "User is not in segment", "", !expected);
+            assertEvaluation(version, conditions, "User is in segment", expected);
+            assertEvaluation(version, conditions, "User is not in segment", !expected);
         } else {
-            assertEvaluation(version, conditions, null, null, expected);
+            assertEvaluation(version, conditions, null, expected);
         }
     }
 
     private static void assertEvaluation(String version, List<DataModel.Condition> conditions,
-                                         String segmentProperty, String segmentOp, boolean expected) {
+                                         String segmentProperty, boolean expected) {
         DataModel.Segment segment = new DataModel.Segment("version-segment", false, new Date(0),
                 Collections.emptyList(), Collections.emptyList(),
                 Collections.singletonList(new DataModel.TargetRule(null, conditions, Collections.emptyList())));
         List<DataModel.Condition> flagConditions = segmentProperty != null
-                ? Collections.singletonList(new DataModel.Condition(segmentProperty, segmentOp, "[\"version-segment\"]")) : conditions;
+                ? Collections.singletonList(new DataModel.Condition(segmentProperty, "", "[\"version-segment\"]")) : conditions;
         DataModel.FeatureFlag flag = new DataModel.FeatureFlag("flag-id", new Date(0), false, true, "version flag", "version-flag", "boolean",
                 Arrays.asList(new DataModel.Variation("on", "true"), new DataModel.Variation("off", "false")), Collections.emptyList(),
                 Collections.singletonList(new DataModel.TargetRule("keyId", flagConditions,
