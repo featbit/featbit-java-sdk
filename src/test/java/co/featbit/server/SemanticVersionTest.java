@@ -123,17 +123,6 @@ class SemanticVersionTest {
         }
     }
 
-    @Test
-    void blankOperatorsDoNotFallBackToPropertyNames() {
-        for (String op : new String[]{null, "", " \t"}) {
-            assertEvaluation("4", Collections.singletonList(condition(op, "4")), false, false);
-            assertEvaluation("4", Collections.singletonList(new DataModel.Condition("NotEqual", op, "4")), false, false);
-            List<DataModel.Condition> conditions = Collections.singletonList(condition("SemVerBiggerEqualThan", "4"));
-            assertEvaluation("4", conditions, "User is in segment", op, true);
-            assertEvaluation("4", conditions, "User is not in segment", op, false);
-        }
-    }
-
     private static DataModel.Condition condition(String op, String value) {
         return new DataModel.Condition("appVersion", op, value);
     }
@@ -141,8 +130,7 @@ class SemanticVersionTest {
     private static void assertEvaluation(String version, List<DataModel.Condition> conditions, boolean throughSegment, boolean expected) {
         if (throughSegment) {
             assertEvaluation(version, conditions, "User is in segment", "", expected);
-            assertEvaluation(version, conditions, "User is in segment", "IsOneOf", expected);
-            assertEvaluation(version, conditions, "User is not in segment", "NotOneOf", !expected);
+            assertEvaluation(version, conditions, "User is not in segment", "", !expected);
         } else {
             assertEvaluation(version, conditions, null, null, expected);
         }

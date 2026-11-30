@@ -95,16 +95,9 @@ final class EvaluatorImp extends Evaluator {
     }
 
     private boolean ifUserMatchClause(FBUser user, DataModel.Condition condition) {
-        // Segment membership is identified by the property, even when the server supplies an op.
-        if (IS_IN_SEGMENT_CLAUSE.equals(condition.getProperty())) {
-            return inSegmentClause(user, condition);
-        } else if (NOT_IN_SEGMENT_CLAUSE.equals(condition.getProperty())) {
-            return !inSegmentClause(user, condition);
-        }
         String op = condition.getOp();
-        if (StringUtils.isBlank(op)) {
-            return false;
-        }
+        // segment hasn't any operation
+        op = StringUtils.isBlank(op) ? condition.getProperty() : op;
         if (op.equals(SEMVER_IS_ONE_OF_CLAUSE) || op.equals(SEMVER_NOT_ONE_OF_CLAUSE)
                 || op.equals(SEMVER_LT_CLAUSE) || op.equals(SEMVER_LE_CLAUSE)
                 || op.equals(SEMVER_GT_CLAUSE) || op.equals(SEMVER_GE_CLAUSE)) {
