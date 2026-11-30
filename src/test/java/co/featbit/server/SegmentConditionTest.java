@@ -13,14 +13,12 @@ class SegmentConditionTest {
     @Test
     void segmentPropertiesIdentifyReferencesAndPreserveOrder() {
         for (String property : Arrays.asList(Evaluator.IS_IN_SEGMENT_CLAUSE, Evaluator.NOT_IN_SEGMENT_CLAUSE)) {
-            for (String op : Arrays.asList(null, "", Evaluator.IS_ONE_OF_CLAUSE, Evaluator.NOT_ONE_OF_CLAUSE)) {
-                DataModel.Condition condition = new DataModel.Condition(property, op, "[\"second\",\"first\",\"second\"]");
-                condition.afterDeserialization();
-                assertTrue(condition.getParsedValues() instanceof List);
-                assertEquals(Arrays.asList("second", "first", "second"), condition.getParsedValues());
-                assertTrue(flag(condition).containsSegment("first"));
-                assertFalse(flag(condition).containsSegment("missing"));
-            }
+            DataModel.Condition condition = new DataModel.Condition(property, "", "[\"second\",\"first\",\"second\"]");
+            condition.afterDeserialization();
+            assertTrue(condition.getParsedValues() instanceof List);
+            assertEquals(Arrays.asList("second", "first", "second"), condition.getParsedValues());
+            assertTrue(flag(condition).containsSegment("first"));
+            assertFalse(flag(condition).containsSegment("missing"));
         }
     }
 

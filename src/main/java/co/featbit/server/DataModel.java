@@ -507,7 +507,7 @@ public abstract class DataModel {
             String clause = StringUtils.isBlank(op) ? property : op;
             boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(property)
                     || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(property);
-            boolean oneOf = !inSegment && (Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause));
+            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause);
             if (!oneOf && !inSegment) {
                 return;
             }
