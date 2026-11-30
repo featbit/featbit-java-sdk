@@ -365,7 +365,8 @@ public abstract class DataModel {
         Boolean containsSegment(String segmentId) {
             return getRules().stream()
                     .flatMap(rule -> rule.getConditions().stream())
-                    .filter(cond -> StringUtils.isBlank(cond.getOp()))
+                    .filter(cond -> Evaluator.IS_IN_SEGMENT_CLAUSE.equals(cond.getProperty())
+                            || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(cond.getProperty()))
                     .flatMap(cond -> {
                         List<String> segments = JsonHelper
                                 .deserialize(cond.getValue(), new TypeToken<List<String>>() {
@@ -502,10 +503,11 @@ public abstract class DataModel {
 
         @Override
         public void afterDeserialization() {
-            // segment conditions have no op, see EvaluatorImp.ifUserMatchClause
+            // Segment properties take precedence over op, see EvaluatorImp.ifUserMatchClause.
             String clause = StringUtils.isBlank(op) ? property : op;
-            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause);
-            boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(clause) || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(clause);
+            boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(property)
+                    || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(property);
+            boolean oneOf = !inSegment && (Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause));
             if (!oneOf && !inSegment) {
                 return;
             }
