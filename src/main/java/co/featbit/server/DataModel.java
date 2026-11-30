@@ -6,7 +6,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.reflect.TypeToken;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -504,10 +503,9 @@ public abstract class DataModel {
         @Override
         public void afterDeserialization() {
             // Segment conditions are identified by their property.
-            String clause = StringUtils.isBlank(op) ? property : op;
             boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(property)
                     || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(property);
-            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause);
+            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(op) || Evaluator.NOT_ONE_OF_CLAUSE.equals(op);
             if (!oneOf && !inSegment) {
                 return;
             }
