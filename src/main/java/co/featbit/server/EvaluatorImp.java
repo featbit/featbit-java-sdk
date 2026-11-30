@@ -95,9 +95,14 @@ final class EvaluatorImp extends Evaluator {
     }
 
     private boolean ifUserMatchClause(FBUser user, DataModel.Condition condition) {
+        String property = condition.getProperty();
+        if (IS_IN_SEGMENT_CLAUSE.equals(property)) {
+            return inSegmentClause(user, condition);
+        } else if (NOT_IN_SEGMENT_CLAUSE.equals(property)) {
+            return !inSegmentClause(user, condition);
+        }
+
         String op = condition.getOp();
-        // segment hasn't any operation
-        op = StringUtils.isBlank(op) ? condition.getProperty() : op;
         if (op.equals(SEMVER_IS_ONE_OF_CLAUSE) || op.equals(SEMVER_NOT_ONE_OF_CLAUSE)
                 || op.equals(SEMVER_LT_CLAUSE) || op.equals(SEMVER_LE_CLAUSE)
                 || op.equals(SEMVER_GT_CLAUSE) || op.equals(SEMVER_GE_CLAUSE)) {
@@ -128,10 +133,6 @@ final class EvaluatorImp extends Evaluator {
             return matchRegExClause(user, condition);
         } else if (op.equals(NOT_MATCH_REGEX_CLAUSE)) {
             return !matchRegExClause(user, condition);
-        } else if (op.equals(IS_IN_SEGMENT_CLAUSE)) {
-            return inSegmentClause(user, condition);
-        } else if (op.equals(NOT_IN_SEGMENT_CLAUSE)) {
-            return !inSegmentClause(user, condition);
         }
         return false;
     }
