@@ -95,10 +95,19 @@ final class EvaluatorImp extends Evaluator {
     }
 
     private boolean ifUserMatchClause(FBUser user, DataModel.Condition condition) {
+        String property = condition.getProperty();
+        if (IS_IN_SEGMENT_CLAUSE.equals(property)) {
+            return inSegmentClause(user, condition);
+        } else if (NOT_IN_SEGMENT_CLAUSE.equals(property)) {
+            return !inSegmentClause(user, condition);
+        }
+
         String op = condition.getOp();
-        // segment hasn't any operation
-        op = StringUtils.isBlank(op) ? condition.getProperty() : op;
-        if (op.contains(THAN_CLAUSE)) {
+        if (op.equals(SEMVER_IS_ONE_OF_CLAUSE) || op.equals(SEMVER_NOT_ONE_OF_CLAUSE)
+                || op.equals(SEMVER_LT_CLAUSE) || op.equals(SEMVER_LE_CLAUSE)
+                || op.equals(SEMVER_GT_CLAUSE) || op.equals(SEMVER_GE_CLAUSE)) {
+            return semanticVersionClause(user, condition);
+        } else if (op.contains(THAN_CLAUSE)) {
             return thanClause(user, condition);
         } else if (op.equals(EQ_CLAUSE)) {
             return equalsClause(user, condition);
@@ -124,12 +133,47 @@ final class EvaluatorImp extends Evaluator {
             return matchRegExClause(user, condition);
         } else if (op.equals(NOT_MATCH_REGEX_CLAUSE)) {
             return !matchRegExClause(user, condition);
-        } else if (op.equals(IS_IN_SEGMENT_CLAUSE)) {
-            return inSegmentClause(user, condition);
-        } else if (op.equals(NOT_IN_SEGMENT_CLAUSE)) {
-            return !inSegmentClause(user, condition);
         }
         return false;
+    }
+
+    /**
+     * Checks whether the user's version matches a SemVer rule condition.
+     *
+     * @param user the user whose attribute provides the version
+     * @param condition the SemVer operator and rule value: a JSON array of version strings
+     *                  for IsOneOf/NotOneOf, or a single version for comparisons
+     * @return true when the condition matches; false for invalid versions, invalid or empty lists,
+     *         or unsupported operators
+     */
+    private boolean semanticVersionClause(FBUser user, DataModel.Condition condition) {
+        SemanticVersion version = SemanticVersion.parse(user.getProperty(condition.getProperty()));
+        if (version == null) return false;
+
+        String op = condition.getOp();
+        if (SEMVER_IS_ONE_OF_CLAUSE.equals(op) || SEMVER_NOT_ONE_OF_CLAUSE.equals(op)) {
+            List<SemanticVersion> versions = condition.getParsedSemanticVersions();
+            // Invalid or empty lists never match, even for NotOneOf.
+            if (versions == null) return false;
+            // Compare versions rather than raw strings: "4", "4.0.0", and "4.0.0+build.1"
+            // are equal because missing components default to zero and build metadata is ignored.
+            boolean matches = versions.stream().anyMatch(candidate -> version.compareTo(candidate) == 0);
+            return SEMVER_IS_ONE_OF_CLAUSE.equals(op) ? matches : !matches;
+        }
+
+        // <, <=, >, and >= compare against a single version.
+        SemanticVersion rule = condition.getParsedSemanticVersion();
+        if (rule == null) return false;
+        // compareTo handles numeric components and pre-release identifiers. A negative result
+        // means the user's version is smaller, zero means equal, and a positive result means greater.
+        int comparison = version.compareTo(rule);
+        switch (op) {
+            case SEMVER_LT_CLAUSE: return comparison < 0;
+            case SEMVER_LE_CLAUSE: return comparison <= 0;
+            case SEMVER_GT_CLAUSE: return comparison > 0;
+            case SEMVER_GE_CLAUSE: return comparison >= 0;
+            default: return false;
+        }
     }
 
     private boolean inSegmentClause(FBUser user, DataModel.Condition condition) {

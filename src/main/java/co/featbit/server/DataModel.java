@@ -6,7 +6,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.reflect.TypeToken;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -365,7 +364,8 @@ public abstract class DataModel {
         Boolean containsSegment(String segmentId) {
             return getRules().stream()
                     .flatMap(rule -> rule.getConditions().stream())
-                    .filter(cond -> StringUtils.isBlank(cond.getOp()))
+                    .filter(cond -> Evaluator.IS_IN_SEGMENT_CLAUSE.equals(cond.getProperty())
+                            || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(cond.getProperty()))
                     .flatMap(cond -> {
                         List<String> segments = JsonHelper
                                 .deserialize(cond.getValue(), new TypeToken<List<String>>() {
@@ -478,6 +478,10 @@ public abstract class DataModel {
         // the parsed value of a list operator, built once per sync; null when the value is not a list
         private transient Collection<String> parsedValues;
 
+        // Parsed once per synchronized condition; null also represents an invalid rule value.
+        private transient List<SemanticVersion> parsedSemanticVersions;
+        private transient SemanticVersion parsedSemanticVersion;
+
         Condition(String property, String op, String value) {
             this.property = property;
             this.op = op;
@@ -500,12 +504,30 @@ public abstract class DataModel {
             return parsedValues;
         }
 
+        List<SemanticVersion> getParsedSemanticVersions() {
+            return parsedSemanticVersions;
+        }
+
+        SemanticVersion getParsedSemanticVersion() {
+            return parsedSemanticVersion;
+        }
+
         @Override
         public void afterDeserialization() {
-            // segment conditions have no op, see EvaluatorImp.ifUserMatchClause
-            String clause = StringUtils.isBlank(op) ? property : op;
-            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(clause) || Evaluator.NOT_ONE_OF_CLAUSE.equals(clause);
-            boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(clause) || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(clause);
+            if (Evaluator.SEMVER_IS_ONE_OF_CLAUSE.equals(op) || Evaluator.SEMVER_NOT_ONE_OF_CLAUSE.equals(op)) {
+                List<SemanticVersion> versions = SemanticVersion.parseList(value);
+                parsedSemanticVersions = versions == null ? null : Collections.unmodifiableList(versions);
+                return;
+            }
+            if (Evaluator.SEMVER_LT_CLAUSE.equals(op) || Evaluator.SEMVER_LE_CLAUSE.equals(op)
+                    || Evaluator.SEMVER_GT_CLAUSE.equals(op) || Evaluator.SEMVER_GE_CLAUSE.equals(op)) {
+                parsedSemanticVersion = SemanticVersion.parse(value);
+                return;
+            }
+            // Segment conditions are identified by their property.
+            boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(property)
+                    || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(property);
+            boolean oneOf = Evaluator.IS_ONE_OF_CLAUSE.equals(op) || Evaluator.NOT_ONE_OF_CLAUSE.equals(op);
             if (!oneOf && !inSegment) {
                 return;
             }

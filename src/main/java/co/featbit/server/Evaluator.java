@@ -29,6 +29,12 @@ abstract class Evaluator implements EvaluationReason {
     protected static final String NOT_CONTAIN_CLAUSE = "NotContain";
     protected static final String IS_ONE_OF_CLAUSE = "IsOneOf";
     protected static final String NOT_ONE_OF_CLAUSE = "NotOneOf";
+    protected static final String SEMVER_IS_ONE_OF_CLAUSE = "SemVerIsOneOf";
+    protected static final String SEMVER_NOT_ONE_OF_CLAUSE = "SemVerNotOneOf";
+    protected static final String SEMVER_LT_CLAUSE = "SemVerLessThan";
+    protected static final String SEMVER_LE_CLAUSE = "SemVerLessEqualThan";
+    protected static final String SEMVER_GT_CLAUSE = "SemVerBiggerThan";
+    protected static final String SEMVER_GE_CLAUSE = "SemVerBiggerEqualThan";
     protected static final String STARTS_WITH_CLAUSE = "StartsWith";
     protected static final String ENDS_WITH_CLAUSE = "EndsWith";
     protected static final String IS_TRUE_CLAUSE = "IsTrue";
