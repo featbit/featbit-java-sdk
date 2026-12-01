@@ -478,6 +478,10 @@ public abstract class DataModel {
         // the parsed value of a list operator, built once per sync; null when the value is not a list
         private transient Collection<String> parsedValues;
 
+        // Parsed once per synchronized condition; null also represents an invalid rule value.
+        private transient List<SemanticVersion> parsedSemanticVersions;
+        private transient SemanticVersion parsedSemanticVersion;
+
         Condition(String property, String op, String value) {
             this.property = property;
             this.op = op;
@@ -500,8 +504,26 @@ public abstract class DataModel {
             return parsedValues;
         }
 
+        List<SemanticVersion> getParsedSemanticVersions() {
+            return parsedSemanticVersions;
+        }
+
+        SemanticVersion getParsedSemanticVersion() {
+            return parsedSemanticVersion;
+        }
+
         @Override
         public void afterDeserialization() {
+            if (Evaluator.SEMVER_IS_ONE_OF_CLAUSE.equals(op) || Evaluator.SEMVER_NOT_ONE_OF_CLAUSE.equals(op)) {
+                List<SemanticVersion> versions = SemanticVersion.parseList(value);
+                parsedSemanticVersions = versions == null ? null : Collections.unmodifiableList(versions);
+                return;
+            }
+            if (Evaluator.SEMVER_LT_CLAUSE.equals(op) || Evaluator.SEMVER_LE_CLAUSE.equals(op)
+                    || Evaluator.SEMVER_GT_CLAUSE.equals(op) || Evaluator.SEMVER_GE_CLAUSE.equals(op)) {
+                parsedSemanticVersion = SemanticVersion.parse(value);
+                return;
+            }
             // Segment conditions are identified by their property.
             boolean inSegment = Evaluator.IS_IN_SEGMENT_CLAUSE.equals(property)
                     || Evaluator.NOT_IN_SEGMENT_CLAUSE.equals(property);

@@ -152,7 +152,7 @@ final class EvaluatorImp extends Evaluator {
 
         String op = condition.getOp();
         if (SEMVER_IS_ONE_OF_CLAUSE.equals(op) || SEMVER_NOT_ONE_OF_CLAUSE.equals(op)) {
-            List<SemanticVersion> versions = SemanticVersion.parseList(condition.getValue());
+            List<SemanticVersion> versions = condition.getParsedSemanticVersions();
             // Invalid or empty lists never match, even for NotOneOf.
             if (versions == null) return false;
             // Compare versions rather than raw strings: "4", "4.0.0", and "4.0.0+build.1"
@@ -162,7 +162,7 @@ final class EvaluatorImp extends Evaluator {
         }
 
         // <, <=, >, and >= compare against a single version.
-        SemanticVersion rule = SemanticVersion.parse(condition.getValue());
+        SemanticVersion rule = condition.getParsedSemanticVersion();
         if (rule == null) return false;
         // compareTo handles numeric components and pre-release identifiers. A negative result
         // means the user's version is smaller, zero means equal, and a positive result means greater.

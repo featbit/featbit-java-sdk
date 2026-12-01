@@ -19,6 +19,52 @@ class SemanticVersionTest {
             "SemVerLessEqualThan", "SemVerBiggerThan", "SemVerBiggerEqualThan"};
 
     @Test
+    void synchronizedRuleCachesAreImmutableAndExcludedFromJson() {
+        for (String op : OPS) {
+            String value = op.equals(OPS[0]) || op.equals(OPS[1]) ? "[\"4\",\"5-beta\"]" : "4";
+            String json = JsonHelper.serialize(condition(op, value));
+            DataModel.Condition parsed = JsonHelper.deserialize(json, DataModel.Condition.class);
+            assertEquals(json, JsonHelper.serialize(parsed));
+            if (op.equals(OPS[0]) || op.equals(OPS[1])) {
+                List<SemanticVersion> versions = parsed.getParsedSemanticVersions();
+                assertEquals(2, versions.size());
+                assertEquals(0, SemanticVersion.parse("4").compareTo(versions.get(0)));
+                assertEquals(0, SemanticVersion.parse("5-beta").compareTo(versions.get(1)));
+                assertThrows(UnsupportedOperationException.class, () -> versions.clear());
+                assertNull(parsed.getParsedSemanticVersion());
+            } else {
+                assertEquals(0, SemanticVersion.parse("4").compareTo(parsed.getParsedSemanticVersion()));
+                assertNull(parsed.getParsedSemanticVersions());
+            }
+        }
+    }
+
+    @Test
+    void synchronizedRuleUpdatesReplaceValidAndInvalidCaches() {
+        for (int i = 0; i < OPS.length; i++) {
+            DataModel.Condition previous = null;
+            for (String version : new String[]{"4", "invalid", "5"}) {
+                String value = i < 2 ? JsonHelper.serialize(Collections.singletonList(version)) : version;
+                DataModel.Condition current = JsonHelper.deserialize(
+                        JsonHelper.serialize(condition(OPS[i], value)), DataModel.Condition.class);
+                if (version.equals("invalid")) {
+                    assertNull(current.getParsedSemanticVersions());
+                    assertNull(current.getParsedSemanticVersion());
+                    // A newly synchronized invalid rule must not affect the previous snapshot.
+                    SemanticVersion old = i < 2 ? previous.getParsedSemanticVersions().get(0)
+                            : previous.getParsedSemanticVersion();
+                    assertEquals(0, SemanticVersion.parse("4").compareTo(old));
+                } else {
+                    SemanticVersion cached = i < 2 ? current.getParsedSemanticVersions().get(0)
+                            : current.getParsedSemanticVersion();
+                    assertEquals(0, SemanticVersion.parse(version).compareTo(cached));
+                }
+                previous = current;
+            }
+        }
+    }
+
+    @Test
     void validatesVersions() {
         for (String value : new String[]{"0", "1.2", "4-beta.1", "4+build.2", "4-beta.1+build.2",
                 "4.2-beta+build", "1.2.3", "1.2.3-beta.2+build.01", "1.2.3-01a", "1.2-beta", "1--"}) {
